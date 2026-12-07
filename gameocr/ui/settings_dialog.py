@@ -208,6 +208,7 @@ class HotkeyButton(QPushButton):
 
 class SettingsDialog(QDialog):
     quotaFetched = pyqtSignal(int, object, bool)
+    googleKeyVerified = pyqtSignal(int, bool, str, object, bool)
 
     def __init__(
         self,
@@ -235,8 +236,10 @@ class SettingsDialog(QDialog):
         self._download_worker: ModelDownloadWorker | None = None
         self._ocr_download_worker: OcrModelDownloadWorker | None = None
         self._quota_req_id: int = 0
+        self._google_verify_req_id: int = 0
         self._is_closing: bool = False
         self.quotaFetched.connect(self._apply_quota_result)
+        self.googleKeyVerified.connect(self._apply_google_verify_result)
 
         set_language(self.cfg.general.ui_language)
 
@@ -310,9 +313,10 @@ class SettingsDialog(QDialog):
         self._select_combo_data(self.ui_lang_combo, self.cfg.general.ui_language)
         layout.addRow(t("settings.ui_language"), self.ui_lang_combo)
 
-        # Çeviri Motoru Seçimi (DeepL / Lokal / Otomatik Yedek)
+        # Çeviri Motoru Seçimi (DeepL / Google Cloud / Lokal / Otomatik Yedek)
         self.engine_combo = QComboBox()
         self.engine_combo.addItem(t("engine.deepl"), "deepl")
+        self.engine_combo.addItem(t("engine.google"), "google")
         self.engine_combo.addItem(t("engine.local"), "local")
         self.engine_combo.addItem(t("engine.auto_fallback"), "auto_fallback")
         self._select_combo_data(
@@ -395,6 +399,33 @@ class SettingsDialog(QDialog):
             self.formality_combo.addItem(label, val)
         self._select_combo_data(self.formality_combo, self.cfg.deepl.formality)
         layout.addRow(t("settings.formality"), self.formality_combo)
+
+        # Google Cloud Translation API (v2 Basic)
+        g_key_row = QHBoxLayout()
+        self.google_key_edit = QLineEdit(self.cfg.google_translate.api_key)
+        self.google_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self.google_key_edit.setPlaceholderText(t("settings.google_key_ph"))
+
+        show_g_key_btn = QPushButton("👁")
+        show_g_key_btn.setCheckable(True)
+        show_g_key_btn.setFixedWidth(36)
+        show_g_key_btn.toggled.connect(
+            lambda checked: self.google_key_edit.setEchoMode(
+                QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password
+            )
+        )
+
+        self.google_verify_btn = QPushButton(t("btn.verify_google_key"))
+        self.google_verify_btn.clicked.connect(lambda: self._verify_google_key_async(persist=True))
+
+        g_key_row.addWidget(self.google_key_edit)
+        g_key_row.addWidget(show_g_key_btn)
+        g_key_row.addWidget(self.google_verify_btn)
+        layout.addRow(t("settings.google_key"), g_key_row)
+
+        self.google_status_label = QLabel(self._format_google_initial_status())
+        self.google_status_label.setStyleSheet("color: #9ca3af; font-size: 11px;")
+        layout.addRow(t("settings.google_status_label"), self.google_status_label)
 
         # Lokal Dil Paketleri İndirme Yöneticisi (İster 2.3)
         sep_local = QFrame()
@@ -526,7 +557,7 @@ class SettingsDialog(QDialog):
         req_id = self._quota_req_id
         engine = getattr(self.cfg.general, "translation_engine", "auto_fallback")
         translator = self.translator
-        if translator is None or engine == "local":
+        if translator is None or engine in ("local", "google"):
             self._apply_quota_result(req_id, None, persist=False)
             return
         self.quota_label.setText(t("settings.quota_loading"))
@@ -582,6 +613,82 @@ class SettingsDialog(QDialog):
                 log.warning("Ayarlar kota yenileme hatası: %s", exc)
                 usage = None
         self._apply_quota_result(req_id, usage, persist=True)
+
+    def _format_google_initial_status(self) -> str:
+        key = self.google_key_edit.text().strip() or self.cfg.google_translate.resolved_key()
+        if not key:
+            return t("settings.google_no_key")
+        limit = max(1, int(getattr(self.cfg.google_translate, "free_char_limit", 500_000) or 500_000))
+        count = 0
+        if self.translator is not None and hasattr(self.translator, "_google_usage"):
+            try:
+                count = int(self.translator._google_usage.read_count())
+            except Exception:
+                count = 0
+        return t("settings.google_usage_only", count=count, limit=limit)
+
+    def _verify_google_key_async(self, persist: bool = True) -> None:
+        if self._is_closing:
+            return
+        self._google_verify_req_id += 1
+        req_id = self._google_verify_req_id
+        self.cfg.google_translate.api_key = self.google_key_edit.text().strip()
+        if self.translator is not None:
+            self.translator.update_config(self.cfg.deepl, google_cfg=self.cfg.google_translate)
+            tr = self.translator
+        else:
+            tr = Translator(self.cfg.deepl, engine="google", google_cfg=self.cfg.google_translate)
+
+        self.google_status_label.setStyleSheet("color: #60a5fa; font-size: 11px;")
+        self.google_status_label.setText(t("settings.google_verifying"))
+
+        def _worker() -> None:
+            ok, err = False, ""
+            usage_val: Any = None
+            try:
+                ok, err = tr.verify_google_key()
+                if ok:
+                    usage_val = (
+                        tr._google_local_usage()
+                        if hasattr(tr, "_google_local_usage")
+                        else tr.usage()
+                    )
+            except Exception as exc:
+                ok = False
+                err = str(exc)
+            try:
+                self.googleKeyVerified.emit(req_id, ok, err, usage_val, persist)
+            except RuntimeError:
+                pass
+
+        threading.Thread(target=_worker, name="SettingsGoogleVerify", daemon=True).start()
+
+    def _apply_google_verify_result(
+        self,
+        req_id: int,
+        ok: bool,
+        err: str,
+        usage: Any,
+        persist: bool = True,
+    ) -> None:
+        if self._is_closing or req_id != self._google_verify_req_id:
+            return
+        if ok:
+            limit = max(1, int(getattr(self.cfg.google_translate, "free_char_limit", 500_000) or 500_000))
+            count = 0
+            if isinstance(usage, tuple) and len(usage) == 2:
+                count, limit = int(usage[0]), max(1, int(usage[1]))
+            self.google_status_label.setStyleSheet("color: #44dd88; font-size: 11px;")
+            self.google_status_label.setText(
+                t("settings.google_verify_ok", count=count, limit=limit)
+            )
+            if persist and self.cfg.google_translate.api_key:
+                save_config(self.cfg)
+                if self.on_applied:
+                    self.on_applied(self.cfg)
+            return
+        self.google_status_label.setStyleSheet("color: #f87171; font-size: 11px;")
+        self.google_status_label.setText(t("settings.google_verify_fail", err=err or "Unknown error"))
 
     # ------------------------------------------------------------------ #
     # 2. Önbellek Sekmesi
@@ -1001,8 +1108,13 @@ class SettingsDialog(QDialog):
 
         self.cfg.deepl.auth_key = self.key_edit.text().strip()
         self.cfg.deepl.formality = self.formality_combo.currentData() or "default"
+        self.cfg.google_translate.api_key = self.google_key_edit.text().strip()
         if self.translator is not None:
-            self.translator.update_config(self.cfg.deepl, engine=self.cfg.general.translation_engine)
+            self.translator.update_config(
+                self.cfg.deepl,
+                engine=self.cfg.general.translation_engine,
+                google_cfg=self.cfg.google_translate,
+            )
             if refresh_quota:
                 self._refresh_quota_async(persist=False)
 
@@ -1081,8 +1193,9 @@ class SettingsDialog(QDialog):
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        # DeepL API anahtarını, ROI ve oyun penceresini koru
+        # DeepL / Google Cloud API anahtarlarını, ROI ve oyun penceresini koru
         saved_key = self.cfg.deepl.auth_key
+        saved_google_key = self.cfg.google_translate.api_key
         saved_roi = self.cfg.capture.roi
         saved_win = self.cfg.capture.x11_window_id
         saved_win32 = self.cfg.capture.win32_hwnd
@@ -1092,6 +1205,7 @@ class SettingsDialog(QDialog):
         # Varsayılan Config oluştur
         default_cfg = Config()
         default_cfg.deepl.auth_key = saved_key
+        default_cfg.google_translate.api_key = saved_google_key
         default_cfg.capture.roi = saved_roi
         default_cfg.capture.x11_window_id = saved_win
         default_cfg.capture.win32_hwnd = saved_win32

@@ -62,7 +62,7 @@ When run on Windows, `build-windows.bat` automatically checks for **Python 3.12*
   ./publish_github.sh --check-only
 
   # Create GitHub repo, push source code, and upload Universal Release assets
-  ./publish_github.sh --repo GameOCR --release v0.3.0
+  ./publish_github.sh --repo GameOCR --release v0.4.0
   ```
   To respect NVIDIA CUDA redistribution licensing and GitHub's 2 GB file limit, only the lightweight, license-clean Universal packages (`GameOCR-Universal-x86_64.AppImage`, `GameOCR-Universal-x64.exe`, and `GameOCR-Windows-cpu.zip`) are uploaded to GitHub Releases.
 

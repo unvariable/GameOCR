@@ -57,6 +57,7 @@ class Pipeline:
         self.translator = Translator(
             self.cfg.deepl,
             engine=getattr(self.cfg.general, "translation_engine", "deepl"),
+            google_cfg=getattr(self.cfg, "google_translate", None),
         )
 
         # Aktif dil çiftini önbelleğe bildir
@@ -175,6 +176,7 @@ class Pipeline:
         self.translator.update_config(
             self.cfg.deepl,
             engine=getattr(self.cfg.general, "translation_engine", "deepl"),
+            google_cfg=getattr(self.cfg, "google_translate", None),
         )
 
         self.capture_ctrl_q.put(Control(ControlKind.SET_CONFIG, self.cfg))

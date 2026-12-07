@@ -72,8 +72,11 @@ def test_safe_extract_zip_blocks_zip_slip_symlink_and_size_limit(tmp_path: Path)
 
 def test_secret_redaction_and_logging_filter(tmp_path: Path) -> None:
     fake_key = "12345678-1234-4321-abcd-1234567890ab:fx"
+    fake_google_key = "AIza" + "1" * 35
     assert fake_key not in redact_secrets(f"DeepL error with key {fake_key}")
+    assert fake_google_key not in redact_secrets(f"Google error with key {fake_google_key}")
     assert "[REDACTED]" in redact_secrets("Authorization: DeepL-Auth-Key secret123")
+    assert "[REDACTED]" in redact_secrets("X-Goog-Api-Key: secret_google_key")
 
     root_logger = logging.getLogger()
     old_handlers = list(root_logger.handlers)

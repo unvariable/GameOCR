@@ -176,6 +176,8 @@ HIDDEN_IMPORTS=(
     "sentencepiece"
     "rapidfuzz"
     "deepl"
+    "requests"
+    "certifi"
     "tomli_w"
     "cv2"
     "numpy"
@@ -302,7 +304,7 @@ ensure_build_prerequisites() {
             uv pip install --python "$PYTHON_BIN" \
                 "rapidocr-onnxruntime>=1.3" "onnxruntime" "numpy" "opencv-python-headless>=4.10" \
                 "mss>=9.0" "python-xlib>=0.33" "dbus-fast>=2.24" "rapidfuzz>=3.9" \
-                "PyQt6>=6.7" "deepl>=1.18" "ctranslate2>=4.0" "sentencepiece>=0.2" \
+                "PyQt6>=6.7" "deepl>=1.18" "requests>=2.31" "ctranslate2>=4.0" "sentencepiece>=0.2" \
                 "pyinstaller>=6.0" "tomli-w>=1.0" "python-dotenv>=1.0"
         else
             python3 -m venv "$PROJECT_DIR/.venv"
@@ -311,7 +313,7 @@ ensure_build_prerequisites() {
             "$PYTHON_BIN" -m pip install \
                 "rapidocr-onnxruntime>=1.3" "onnxruntime" "numpy" "opencv-python-headless>=4.10" \
                 "mss>=9.0" "python-xlib>=0.33" "dbus-fast>=2.24" "rapidfuzz>=3.9" \
-                "PyQt6>=6.7" "deepl>=1.18" "ctranslate2>=4.0" "sentencepiece>=0.2" \
+                "PyQt6>=6.7" "deepl>=1.18" "requests>=2.31" "ctranslate2>=4.0" "sentencepiece>=0.2" \
                 "pyinstaller>=6.0" "tomli-w>=1.0" "python-dotenv>=1.0"
         fi
     fi
@@ -488,7 +490,7 @@ if ("${GPU_CHOICE}" -eq "nvidia" -or "${GPU_CHOICE}" -eq "dual") {
 } else {
     & \$venvPy -m pip install "rapidocr-onnxruntime>=1.3" onnxruntime
 }
-& \$venvPy -m pip install pyinstaller ctranslate2 sentencepiece mss opencv-python-headless numpy rapidfuzz PyQt6 deepl tomli-w python-dotenv
+& \$venvPy -m pip install pyinstaller ctranslate2 sentencepiece mss opencv-python-headless numpy rapidfuzz PyQt6 deepl "requests>=2.31" tomli-w python-dotenv
 \$prevEap = \$ErrorActionPreference
 \$ErrorActionPreference = "Continue"
 & \$venvPy -m pip install dxcam *> \$null
@@ -515,8 +517,10 @@ Write-Host "[4/4] Tek dosyalik ${WIN_EXE_NAME}.exe derleniyor..." -ForegroundCol
     "--collect-all", "onnxruntime",
     "--collect-all", "ctranslate2",
     "--collect-all", "sentencepiece",
+    "--collect-all", "certifi",
     "--hidden-import", "gameocr.capture.win32_backend",
-    "--hidden-import", "mss"
+    "--hidden-import", "mss",
+    "--hidden-import", "requests"
 )
 if (Test-Path "models") {
     \$pyiArgs += @("--add-data", "models;models")
@@ -592,7 +596,7 @@ if not exist ".venv\Scripts\python.exe" (
 call .venv\Scripts\activate.bat
 python -m pip install --upgrade pip wheel setuptools
 python -m ${WIN_OCR_INSTALL}
-python -m pip install pyinstaller ctranslate2 sentencepiece mss opencv-python-headless numpy rapidfuzz PyQt6 deepl tomli-w python-dotenv
+python -m pip install pyinstaller ctranslate2 sentencepiece mss opencv-python-headless numpy rapidfuzz PyQt6 deepl "requests>=2.31" tomli-w python-dotenv
 python -m pip install dxcam >nul 2>&1 || echo [BILGI] Opsiyonel dxcam paketi kurulamadi; MSS yakalama kullanilacak.
 
 set MODEL_DATA_ARG=
@@ -617,8 +621,10 @@ python -m PyInstaller --noconfirm --clean ${WIN_PYI_MODE} --windowed --name ${WI
     ${WIN_PYI_OCR_FLAGS} ^
     --collect-all ctranslate2 ^
     --collect-all sentencepiece ^
+    --collect-all certifi ^
     --hidden-import gameocr.capture.win32_backend ^
     --hidden-import mss ^
+    --hidden-import requests ^
     gameocr/__main__.py
 
 if exist "dist\\${WIN_EXE_NAME}.exe" (

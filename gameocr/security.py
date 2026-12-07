@@ -15,12 +15,13 @@ import urllib.parse
 import zipfile
 from pathlib import Path
 
-# DeepL API anahtarları (UUID v4 ve ':fx' ücretsiz sürüm son eki) ile Authorization başlıkları
+# DeepL / Google Cloud API anahtarları ile kimlik doğrulama başlıkları
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?::fx)?\b"
     ),
-    re.compile(r"(?i)(DeepL-Auth-Key|Authorization)\s*[:=]\s*[^\s,;\"']+"),
+    re.compile(r"\bAIza[0-9A-Za-z\-_]{35}\b"),
+    re.compile(r"(?i)(DeepL-Auth-Key|Authorization|X-Goog-Api-Key)\s*[:=]\s*[^\s,;\"']+"),
 )
 
 

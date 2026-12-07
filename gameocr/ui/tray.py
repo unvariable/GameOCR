@@ -174,7 +174,16 @@ class TrayManager:
         state_str = t("tray.paused_badge") if self.is_paused else "Aktif"
         tt = f"GameOCR ({state_str})\nDil: {src} → {tgt}\nYakalama: {self.backend_name}"
         if self.quota_info:
-            tt += f"\nDeepL: {self.quota_info}"
+            eng = getattr(self.cfg.general, "translation_engine", "auto_fallback")
+            has_deepl = bool(self.cfg.deepl.resolved_key())
+            g_cfg = getattr(self.cfg, "google_translate", None)
+            has_google = bool(g_cfg and g_cfg.resolved_key())
+            provider_label = (
+                "Google Cloud"
+                if (eng == "google" or (eng == "auto_fallback" and not has_deepl and has_google))
+                else "DeepL"
+            )
+            tt += f"\n{provider_label}: {self.quota_info}"
         self.tray.setToolTip(tt)
         self.header_action.setText(f"GameOCR [{src} → {tgt}] ({state_str})")
 

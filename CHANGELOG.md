@@ -4,6 +4,25 @@ Bu belge, GameOCR projesinde yapılan değişiklikleri, kök neden analizlerini,
 
 ---
 
+## [0.4.0] — 2026-12-07 (Google Cloud Translation API v2 Basic Desteği)
+
+### Öne Çıkanlar (Release Özeti)
+- **Google Cloud Translation API v2 (Basic) REST Motoru (`gameocr/translator.py`, `gameocr/config.py`, `gameocr/languages.py`):**
+  - Ağır gRPC/protobuf bağımlılıkları olmadan mevcut `requests.Session` (HTTP Keep-Alive) üzerinden resmi `https://translation.googleapis.com/language/translate/v2` uç noktası entegre edildi.
+  - API anahtarı URL yerine `X-Goog-Api-Key` başlığında gönderilir, `format="text"` ile HTML varlık bozulmaları önlenir, `429`/`503` yanıtları için üstel geri çekilmeli yeniden deneme uygulanır, kotasız `/languages` uç noktasıyla `verify_google_key()` anahtar doğrulaması yapılır ve `google_usage.json` (`0o600` + `atomic_replace`) üzerinde ay bazlı yerel karakter sayacı (`_MonthlyCharTracker`) tutulur.
+  - `GoogleTranslateConfig` (`api_key`, `model="nmt"`, `free_char_limit=500_000`, `GOOGLE_TRANSLATE_API_KEY` / `GOOGLE_CLOUD_API_KEY` çözümü), `to_google_lang()` ISO-639 dönüştürücüsü (`EN-US` → `en`, `ZH` → `zh-CN`, vb.) ve `DeepL → Google Cloud → Lokal` otomatik geri dönüş (`auto_fallback`) zinciri eklendi.
+- **Arayüz, Boru Hattı ve Sistem Tepsisi (`gameocr/ui/settings_dialog.py`, `gameocr/ui/tray.py`, `gameocr/pipeline.py`, `gameocr/workers.py`, `gameocr/i18n.py`):**
+  - Ayarlar → Çevirmen sekmesine Google Cloud API anahtarı girişi, asenkron **Anahtarı Doğrula** düğmesi (`googleKeyVerified` sinyali) ve varsayılanlara sıfırlamada anahtar koruması eklendi.
+  - `Pipeline`/`TranslatorWorker` canlı yapılandırma aktarımı (`SET_CONFIG`), aktif bulut sağlayıcıya göre sistem tepsisi ipucu (`Google Cloud:` / `DeepL:`) ve TR/EN çeviri dizgileri eklendi.
+- **Güvenlik ve Gizlilik Maskeleme (`gameocr/security.py`, `publish_github.sh`):**
+  - `redact_secrets()` içine `AIza...` Google Cloud API anahtarı ve `X-Goog-Api-Key` başlığı maskelemesi; `publish_github.sh` içine yayın öncesi Google API anahtarı sızıntı taraması eklendi.
+- **Paketleme ve Bağımlılıklar (`pyproject.toml`, `gameocr.spec`, `build.sh`):**
+  - `requests>=2.31` ve PyInstaller `--collect-all certifi` / `--hidden-import requests` desteği hem Linux AppImage hem Windows `--onefile` derlemelerine eklendi.
+- **Doğrulama:**
+  - `tests/test_google_translator.py` (7 yeni birim testi) ve `tests/test_security.py` maskeleme testleri dahil **125/125** birim testi geçti (`QT_QPA_PLATFORM=offscreen uv run pytest -v`).
+
+---
+
 ## [0.3.0] — 2026-11-25 (Windows 10/11 Tam Sürüm / Beta → Stable, Pencere İzolasyonu, Marka Logosu ve Kapsamlı Hata Giderme)
 
 ### Öne Çıkanlar (Release Özeti)

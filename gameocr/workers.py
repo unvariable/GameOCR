@@ -638,6 +638,7 @@ class TranslatorWorker(threading.Thread):
                         self.translator.update_config(
                             self.cfg.deepl,
                             engine=getattr(self.cfg.general, "translation_engine", "deepl"),
+                            google_cfg=getattr(self.cfg, "google_translate", None),
                         )
                         self._check_usage()
                 except queue.Empty:
@@ -659,7 +660,8 @@ class TranslatorWorker(threading.Thread):
                 translated = self.translator.translate(
                     job.source, job.src_lang, job.tgt_lang, context=job.context
                 )
-                log.info("DeepL Çevirisi Tamamlandı: '%s' → '%s'", job.source, translated)
+                provider = getattr(self.translator, "last_provider", self.translator.engine)
+                log.info("Çeviri Tamamlandı (%s): '%s' → '%s'", provider, job.source, translated)
             except TranslatorError as exc:
                 log.warning("Çeviri hatası: %s", exc)
                 if exc.fatal:
@@ -716,4 +718,14 @@ class TranslatorWorker(threading.Thread):
             count, limit = usage
             self.ui_q.put(UiMessage(UiKind.USAGE, data=usage))
             if count >= limit:
-                self.ui_q.put(UiMessage(UiKind.STATUS, text="DeepL aylık kota doldu!"))
+                active_cloud = (
+                    self.translator.active_cloud_provider()
+                    if hasattr(self.translator, "active_cloud_provider")
+                    else "deepl"
+                )
+                msg = (
+                    "Google Cloud aylık ücretsiz karakter sınırına ulaşıldı!"
+                    if active_cloud == "google"
+                    else "DeepL aylık kota doldu!"
+                )
+                self.ui_q.put(UiMessage(UiKind.STATUS, text=msg))

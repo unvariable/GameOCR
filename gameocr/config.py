@@ -41,6 +41,7 @@ CONFIG_FILE = CONFIG_DIR / "config.toml"
 CACHE_DB_FILE = DATA_DIR / "cache.sqlite"
 MODELS_DIR = DATA_DIR / "models"
 LOGS_DIR = DATA_DIR / "logs"
+GOOGLE_USAGE_FILE = DATA_DIR / "google_usage.json"
 
 
 # --------------------------------------------------------------------------- #
@@ -52,7 +53,7 @@ class GeneralConfig:
     target_lang: str = "TR"
     ui_language: str = "tr"               # tr | en
     log_level: str = "INFO"
-    translation_engine: str = "auto_fallback"  # auto_fallback | deepl | local
+    translation_engine: str = "auto_fallback"  # auto_fallback | deepl | google | local
 
 
 @dataclass
@@ -147,6 +148,20 @@ class DeepLConfig:
 
 
 @dataclass
+class GoogleTranslateConfig:
+    api_key: str = ""                     # boşsa GOOGLE_TRANSLATE_API_KEY veya GOOGLE_CLOUD_API_KEY kullanılır
+    model: str = "nmt"                    # nmt | base (arka plan ayarı, UI sade tutulur)
+    free_char_limit: int = 500_000        # Aylık ücretsiz 500.000 karakter kotası için yerel takip sınırı
+
+    def resolved_key(self) -> str:
+        return (
+            self.api_key
+            or os.environ.get("GOOGLE_TRANSLATE_API_KEY", "")
+            or os.environ.get("GOOGLE_CLOUD_API_KEY", "")
+        ).strip()
+
+
+@dataclass
 class LocalTranslatorConfig:
     device: str = "auto"                  # auto | cpu | cuda
     compute_type: str = "int8"            # int8 | float16 | default
@@ -189,6 +204,7 @@ class Config:
     filter: FilterConfig = field(default_factory=FilterConfig)
     cache: CacheConfig = field(default_factory=CacheConfig)
     deepl: DeepLConfig = field(default_factory=DeepLConfig)
+    google_translate: GoogleTranslateConfig = field(default_factory=GoogleTranslateConfig)
     local_translator: LocalTranslatorConfig = field(default_factory=LocalTranslatorConfig)
     overlay: OverlayConfig = field(default_factory=OverlayConfig)
     hotkeys: HotkeysConfig = field(default_factory=HotkeysConfig)

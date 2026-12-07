@@ -105,3 +105,28 @@ def normalize_target_lang(tgt: str) -> str:
     if t == "PT":
         return "PT-BR"
     return t
+
+
+_GOOGLE_LANG_MAP: dict[str, str] = {
+    "EN": "en",
+    "EN-US": "en",
+    "EN-GB": "en",
+    "ZH": "zh-CN",
+    "ZH-HANS": "zh-CN",
+    "ZH-HANT": "zh-TW",
+    "ZH-TW": "zh-TW",
+    "PT": "pt",
+    "PT-PT": "pt",
+    "PT-BR": "pt",
+    "NB": "no",
+}
+
+
+def to_google_lang(code: str) -> str:
+    """GameOCR / DeepL dil kodunu Google Cloud Translation API v2 ISO-639 koduna çevirir."""
+    norm = (code or "").strip().upper().replace("_", "-")
+    if not norm:
+        return "en"
+    if norm in _GOOGLE_LANG_MAP:
+        return _GOOGLE_LANG_MAP[norm]
+    return norm.split("-", 1)[0].lower()

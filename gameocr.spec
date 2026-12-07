@@ -9,13 +9,15 @@ if Path('gameocr/assets/icons').is_dir():
 _ico_file = Path('gameocr/assets/icons/gameocr.ico')
 _exe_icon = str(_ico_file) if _ico_file.is_file() else None
 binaries = []
-hiddenimports = ['gameocr', 'gameocr.__main__', 'gameocr.ocr_engine', 'gameocr.ui.overlay', 'gameocr.ui.settings_dialog', 'gameocr.ui.window_picker', 'gameocr.local_models', 'rapidocr_onnxruntime', 'onnxruntime', 'ctranslate2', 'sentencepiece', 'rapidfuzz', 'deepl', 'tomli_w', 'cv2', 'numpy', 'dbus_fast', 'dbus_fast.aio', 'Xlib', 'Xlib.ext.composite', 'mss', 'gameocr.capture.win32_backend']
+hiddenimports = ['gameocr', 'gameocr.__main__', 'gameocr.ocr_engine', 'gameocr.ui.overlay', 'gameocr.ui.settings_dialog', 'gameocr.ui.window_picker', 'gameocr.local_models', 'rapidocr_onnxruntime', 'onnxruntime', 'ctranslate2', 'sentencepiece', 'rapidfuzz', 'deepl', 'requests', 'certifi', 'tomli_w', 'cv2', 'numpy', 'dbus_fast', 'dbus_fast.aio', 'Xlib', 'Xlib.ext.composite', 'mss', 'gameocr.capture.win32_backend']
 hiddenimports += collect_submodules('gameocr')
 tmp_ret = collect_all('rapidocr_onnxruntime')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('onnxruntime')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('ctranslate2')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+tmp_ret = collect_all('certifi')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 

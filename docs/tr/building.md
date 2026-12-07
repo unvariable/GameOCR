@@ -70,8 +70,8 @@ Windows üzerinde `build-windows.bat` dosyasına çift tıklandığında:
   # Gizlilik ve dosya boyutu denetimi
   ./publish_github.sh --check-only
 
-  # GitHub hesabında depoyu oluşturup kodu yayınla ve v0.3.0 Universal Release paketlerini yükle
-  ./publish_github.sh --repo GameOCR --release v0.3.0
+  # GitHub hesabında depoyu oluşturup kodu yayınla ve v0.4.0 Universal Release paketlerini yükle
+  ./publish_github.sh --repo GameOCR --release v0.4.0
   ```
   NVIDIA'nın ikili dağıtım (redistribution) lisans kısıtlamalarından kaçınmak ve 4+ GB dosya yüklememek için GitHub Releases'a yalnızca telif/boyut dostu `GameOCR-Universal-x86_64.AppImage`, `GameOCR-Universal-x64.exe` ve `GameOCR-Windows-cpu.zip` paketleri yüklenir.
 

@@ -7,7 +7,7 @@ source_lang = "EN"        # Oyunun dili (OCR modeli buna göre seçilir)
 target_lang = "TR"        # Çeviri dili
 ui_language = "tr"        # Arayüz dili: "tr" | "en"
 log_level = "INFO"
-translation_engine = "auto_fallback"  # "auto_fallback" | "deepl" | "local"
+translation_engine = "auto_fallback"  # "auto_fallback" | "deepl" | "google" | "local"
 
 [capture]
 backend = "auto"          # auto | portal (Wayland) | xcomposite (X11) | mss (X11 yedek) | win32
@@ -50,6 +50,11 @@ max_entries = 5000        # kalıcı çeviri önbelleği kayıt sınırı
 auth_key = ""             # boş bırakılırsa DEEPL_AUTH_KEY ortam değişkeni kullanılır
 formality = "default"
 free_char_limit = 500000
+
+[google_translate]
+api_key = ""              # boş bırakılırsa GOOGLE_TRANSLATE_API_KEY veya GOOGLE_CLOUD_API_KEY kullanılır
+model = "nmt"             # nmt (Neural Machine Translation) | base
+free_char_limit = 500000  # Aylık ücretsiz kota yerel takip sınırı
 
 [local_translator]
 device = "auto"           # auto | cpu | cuda

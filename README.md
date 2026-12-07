@@ -1,6 +1,6 @@
 # GameOCR – Gerçek Zamanlı Oyun Altyazı OCR ve Çeviri Katmanı
 
-**GameOCR**, Linux (KDE Plasma Wayland, GNOME, X11) ve Windows 10/11 masaüstlerinde tam ekran/çerçevesiz oyun oynarken altyazıları belirlenen alandan (**ROI**) gerçek zamanlı yakalayan, **Çift Motorlu OCR (RapidOCR ONNX-CPU / PaddleOCR CUDA GPU)** ile okuyan, **DeepL API** veya **Çevrimdışı (Lokal CTranslate2)** motorla çeviren ve çeviriyi orijinal altyazının tam koordinat, boyut ve rengine hizalı (`exact_alignment`), tıklama geçirgen ve buzlu cam (`blur-behind`) efektli bir HUD olarak yansıtan açık kaynaklı bir araçtır.
+**GameOCR**, Linux (KDE Plasma Wayland, GNOME, X11) ve Windows 10/11 masaüstlerinde tam ekran/çerçevesiz oyun oynarken altyazıları belirlenen alandan (**ROI**) gerçek zamanlı yakalayan, **Çift Motorlu OCR (RapidOCR ONNX-CPU / PaddleOCR CUDA GPU)** ile okuyan, **DeepL API**, **Google Cloud Translation API (v2)** veya **Çevrimdışı (Lokal CTranslate2)** motorla çeviren ve çeviriyi orijinal altyazının tam koordinat, boyut ve rengine hizalı (`exact_alignment`), tıklama geçirgen ve buzlu cam (`blur-behind`) efektli bir HUD olarak yansıtan açık kaynaklı bir araçtır.
 
 ---
 
@@ -15,8 +15,8 @@
 - **İndirilebilir Çok Dilli OCR Paketleri (`OcrModelManager`):**
   - Varsayılan olarak **İngilizce (`EN`)** ve **Latin / Türkçe & Avrupa Dilleri (`LATIN`: TR, DE, FR, ES, IT, PT, PL, NL, SV)** paketleri hazır gelir.
   - **Ayarlar → Algılama ve OCR** sekmesinden **Japonca (`JA`)**, **Korece (`KO`)**, **Çince (`ZH`)**, **Rusça / Kiril (`RU`/`UK`)**, **Arapça (`AR`)** ve **Yunanca (`EL`)** OCR tanıma paketleri arayüzü dondurmadan tek tıkla indirilebilir veya kaldırılabilir.
-- **Çift Motorlu Çeviri (DeepL Bulut + Tamamen Çevrimdışı CTranslate2):**
-  - **Hibrit (`auto_fallback`)**, **DeepL API** veya **Tamamen Çevrimdışı (`local`)** çalışma modları.
+- **Çok Motorlu Çeviri (DeepL + Google Cloud Translation v2 + Çevrimdışı CTranslate2):**
+  - **Hibrit (`auto_fallback`: DeepL → Google Cloud → Çevrimdışı)**, **DeepL API**, **Google Cloud Translation API (v2)** veya **Tamamen Çevrimdışı (`local`)** çalışma modları (`GOOGLE_TRANSLATE_API_KEY` veya Ayarlar → Çevirmen üzerinden yapılandırılır).
   - `CTranslate2` + `SentencePiece` (`int8`) tabanlı çevrimdışı motor herhangi bir API anahtarı veya internet bağlantısı olmadan 30–60 ms içinde çeviri yapar.
   - **Ayarlar → Çevirmen** sekmesinden ek çevrimdışı dil paketleri (`TR-EN`, `JA-TR`, `EN-DE`, `DE-TR`, `FR-TR`, `ES-TR`, `RU-TR`, `ZH-TR`, `KO-TR`, `IT-TR`) indirilebilir.
 - **Daktilo (Typewriter) ve Öz-Yakalama (Self-Capture) Koruması:**
@@ -91,10 +91,10 @@ Projeyi kendi GitHub hesabınızda yayınlamak ve sürüm (`Releases`) dosyalar�
 ./publish_github.sh --repo GameOCR --visibility public
 
 # 3. Kaynak kodunu yayınlayın VE derlenmiş Universal paketleri GitHub Releases'a yükleyin:
-./publish_github.sh --repo GameOCR --release v0.3.0
+./publish_github.sh --repo GameOCR --release v0.4.0
 ```
 
-> **Not:** `publish_github.sh --release v0.3.0` komutu, NVIDIA'nın ikili dağıtım kısıtlamalarına takılmamak ve 4+ GB yükleme yapmamak için yalnızca hafif ve açık lisanslı `GameOCR-Universal-x86_64.AppImage`, `GameOCR-Universal-x64.exe` ve `GameOCR-Windows-cpu.zip` dosyalarını (`SHA256SUMS.txt` ile birlikte) GitHub Releases'a yükler.
+> **Not:** `publish_github.sh --release v0.4.0` komutu, NVIDIA'nın ikili dağıtım kısıtlamalarına takılmamak ve 4+ GB yükleme yapmamak için yalnızca hafif ve açık lisanslı `GameOCR-Universal-x86_64.AppImage`, `GameOCR-Universal-x64.exe` ve `GameOCR-Windows-cpu.zip` dosyalarını (`SHA256SUMS.txt` ile birlikte) GitHub Releases'a yükler.
 
 ---
 
